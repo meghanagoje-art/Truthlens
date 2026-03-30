@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VeriCheck | Command Center</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="dashboard-wrapper">
+        <div class="background-effects"></div>
+        <div class="mesh-grid"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="brand-wrap">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    <span>VeriCheck</span>
+                </div>
+                <button class="new-scan-btn" onclick="resetChat()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    New Verification
+                </button>
+            </div>
+
+            <div class="nav-section">
+                <h3>Analysis Types</h3>
+                <ul class="nav-list" style="margin-bottom: 32px;">
+                    <li class="nav-item active">Deep Search Engine</li>
+                    <li class="nav-item">Image Forensics</li>
+                    <li class="nav-item">Audio Analysis</li>
+                </ul>
+
+                <h3>Recent Verifications</h3>
+                <ul class="nav-list" id="recentSearches">
+                    <!-- Populated by JS -->
+                    <li class="nav-item" style="color:var(--text-muted); font-size: 0.85rem;">No recent checks found.</li>
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-profile" onclick="logout()" title="Secure Logout">
+                    <div class="avatar" id="userAvatar">VC</div>
+                    <div style="display:flex; flex-direction:column; overflow:hidden;">
+                        <span id="userEmailDisplay" style="font-size:0.85rem; font-weight: 500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">agent@vericheck.io</span>
+                        <span style="font-size:0.75rem; color: var(--text-muted);">Sign out</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <div class="chat-area" id="chatHistory">
+                <!-- Initial State -->
+                <div class="empty-state fade-in" id="emptyState">
+                    <h1>Verify the Information Age</h1>
+                    <p>Powered by the Google Fact Check Database & Neural Verification.</p>
+                </div>
+            </div>
+
+            <!-- Global Input -->
+            <div class="input-container fade-in">
+                <!-- Tabs -->
+                <div class="input-tabs">
+                    <button class="tab-btn active" data-type="text">Text Claim</button>
+                    <button class="tab-btn" data-type="link">Link URL</button>
+                    <button class="tab-btn" data-type="video">Video URL</button>
+                </div>
+                
+                <form id="analysisForm">
+                    <div class="input-box">
+                        <textarea id="claimInput" placeholder="Paste a quote, news link, or video URL..." required></textarea>
+                        
+                        <div class="input-actions">
+                            <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; color:var(--text-muted); cursor:pointer;">
+                                <input type="checkbox" id="deepThinkToggle" checked style="accent-color: var(--primary-color);"> Deep Mode
+                            </label>
+
+                            <button type="submit" class="verify-btn" id="sendBtn" disabled>
+                                Verify Claim
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Injectable Results Template -->
+    <template id="resultsTemplate">
+        <div class="results-grid">
+            
+            <div class="top-row">
+                <!-- Verdict Section -->
+                <div class="result-card glass-panel stagger-1 verdict-main">
+                    <h3>Multi-Source Verdict</h3>
+                    <div class="verdict-header" style="margin-top:8px;">
+                        <div class="verdict-badge"></div>
+                    </div>
+                    <p class="summary-text" style="font-size: 1.1rem;"></p>
+                </div>
+
+                <!-- Confidence Score -->
+                <div class="result-card glass-panel stagger-2">
+                    <h3 style="text-align:center;">Confidence Rating</h3>
+                    <div class="chart-wrapper">
+                        <canvas class="confidence-chart"></canvas>
+                        <div class="score-center">
+                            <span class="confidence-value"></span>
+                            <span class="pct">Accuracy Focus</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-row">
+                <!-- Data Distribution Graph -->
+                <div class="result-card glass-panel stagger-3">
+                    <h3>Verdict Distribution Array</h3>
+                    <p class="text-muted" style="font-size:0.85rem; margin-bottom:16px;">Breakdown of all processed Fact Check reviews relating to this search.</p>
+                    <div style="height: 200px; width: 100%;">
+                        <canvas class="distribution-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Controversies & Breakdown -->
+                <div class="result-card glass-panel stagger-4 controversy-card">
+                    <h3>Known Controversies & Claims Breakdown</h3>
+                    <p class="text-muted" style="font-size:0.85rem; margin-bottom:12px;">Identified components of the claim that have been debated.</p>
+                    
+                    <div class="claims-breakdown"></div>
+                </div>
+            </div>
+
+            <!-- Team Breakdown (Supporting vs Contradicting) -->
+            <div class="evidence-row stagger-5">
+                <div class="result-card glass-panel" style="border-top: 4px solid var(--verdict-true);">
+                    <div class="team-header supporting">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        Supporting Evidence
+                    </div>
+                    <div class="evidence-list" id="supportingTeam"></div>
+                </div>
+                
+                <div class="result-card glass-panel" style="border-top: 4px solid var(--verdict-false);">
+                    <div class="team-header contradicting">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        Contradicting Evidence
+                    </div>
+                    <div class="evidence-list" id="contradictingTeam"></div>
+                </div>
+            </div>
+
+        </div>
+    </template>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
